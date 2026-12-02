@@ -13,10 +13,58 @@ import pandas as pd
 
 import xu_ly_dien_hoa as xl
 
-try:
-    import originpro as op
-except ImportError:
-    sys.exit("Chua cai originpro. Hay chay:  python -m pip install originpro   (can Windows + Origin 2021 tro len, khuyen nghi 2022+)")
+CHE_DO_CU = False        # True: dang dieu khien Origin cu (2018...) qua origin_2018 (COM + LabTalk) thay vi originpro
+
+
+def _khoi_tao_origin():
+    """Chon thu vien dieu khien Origin: originpro (Origin 2021+) hoac origin_2018 (COM + LabTalk, cho Origin 2018/2019/2020).
+    ECHEM_ORIGIN_CU=1: ep dung origin_2018; =0: chi dung originpro. Mac dinh tu nhan ra theo phien ban Origin dang cai."""
+    global CHE_DO_CU
+    ep = os.environ.get("ECHEM_ORIGIN_CU", "").strip()
+    if ep != "1":
+        try:
+            import originpro as o
+        except ImportError:
+            o = None
+        if o is not None:
+            try:
+                v = float(o.lt_float("@V"))
+            except Exception:
+                v = None
+            if v is None and ep != "0":
+                pass                                       # khong doc duoc phien ban (vd Origin cu lam originpro loi): thu che do cu
+            elif v is None or v >= 9.75 or ep == "0":
+                return o
+            if v is not None:
+                try:
+                    o.exit()                               # dong ban Origin originpro vua mo de che do cu tu mo lai
+                except Exception:
+                    pass
+        elif ep == "0":
+            sys.exit("Chua cai originpro. Hay chay:  python -m pip install originpro   (can Windows + Origin 2021 tro len)")
+    try:
+        import origin_2018 as o2
+    except ImportError:
+        sys.exit("Chua cai originpro (Origin 2021+) va khong co origin_2018.py (Origin 2018).")
+    CHE_DO_CU = True
+    print("  (Origin cu: dieu khien bang COM + LabTalk, khong dung originpro)")
+    return o2
+
+
+class _OriginLuoi:
+    """Giu ten `op` cho moi noi dang dung, nhung chi ket noi Origin khi that su dung (import ve_origin khong mo Origin)."""
+    _that = None
+
+    def _lay(self):
+        if _OriginLuoi._that is None:
+            _OriginLuoi._that = _khoi_tao_origin()
+        return _OriginLuoi._that
+
+    def __getattr__(self, ten):
+        return getattr(self._lay(), ten)
+
+
+op = _OriginLuoi()
 
 
 # ====================== TIỆN ÍCH ORIGIN ======================
@@ -78,12 +126,12 @@ def phien_ban_origin():
         v = float(op.lt_float("@V"))
     except Exception:
         return None
-    ten = {9.8: "2021", 9.9: "2022", 10.0: "2023", 10.1: "2024", 10.2: "2025"}.get(round(v, 1), "")
+    ten = {9.0: "2012", 9.1: "2014", 9.2: "2015", 9.3: "2016", 9.4: "2017", 9.5: "2018", 9.6: "2019", 9.7: "2020", 9.8: "2021", 9.9: "2022", 10.0: "2023", 10.1: "2024", 10.2: "2025"}.get(round(v, 1), "")
     print(f"  Origin phien ban noi bo {v:g}" + (f" (Origin {ten})" if ten else ""))
     if 10.1 <= v < 10.1004:                       # Origin 2024 (ban dau): loi cua Origin ve gach tren moi chu, da sua tu Origin 2024b
         print("  (canh bao) Origin 2024 ban dau co loi hien thi dau gach tren moi chu (tieu de truc, chu thich, nhan). "
               "Day la loi cua Origin, khong phai cua app; hay cap nhat len Origin 2024b tro len (Help > Check for Updates).")
-    if v < 9.75:
+    if v < 9.75 and not CHE_DO_CU:
         print("  (canh bao) Origin cu hon 2021: thu vien originpro can Origin 2021 tro len - hinh co the khong ve duoc.")
     return v
 

@@ -28,6 +28,7 @@ def _gom_thu_vien():
     except ImportError:
         pass
     import originpro  # noqa
+    import win32com.client  # noqa  (Origin 2018: dieu khien qua COM)
 
 
 def main():

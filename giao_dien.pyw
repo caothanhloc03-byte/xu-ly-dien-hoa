@@ -1476,7 +1476,7 @@ class App:
             if n == 0:
                 messagebox.showinfo("Thông báo", "Không tìm thấy file .txt/.csv/.dat mới trong thư mục này.")
 
-    MODULE_CAN = ("xu_ly_dien_hoa", "ve_origin", "so_sanh", "cong_cu", "hoi_dap", "canh_bao", "bao_cao", "bao_cao_cong_thuc", "nop_bai", "nop_bai_gui", "doi_chieu", "hinh_tap_chi", "hinh_tap_chi_gui", "hieu_suat", "fit_eis", "hinh_bai_bao",
+    MODULE_CAN = ("xu_ly_dien_hoa", "ve_origin", "origin_2018", "so_sanh", "cong_cu", "hoi_dap", "canh_bao", "bao_cao", "bao_cao_cong_thuc", "nop_bai", "nop_bai_gui", "doi_chieu", "hinh_tap_chi", "hinh_tap_chi_gui", "hieu_suat", "fit_eis", "hinh_bai_bao",
                   "pho_xy", "ecsa_tuong_tac", "tof_cv", "qs_lsv", "nhan_dang_nhanh", "loi_than_thien", "mau_du_lieu", "tu_dong_cap_nhat", "hrtem", "hrtem_gui", "ij_nhung", "xps", "xps_gui", "ve_xps_origin", "xrd", "xrd_ngan_hang", "xrd_gui", "ve_xrd_origin", "gcd_pin", "gcd_pin_gui", "ve_gcd_origin", "huong_dan_phep_do", "huong_dan_gui", "dien_cuc_so_sanh", "auron_cua_so", "auron_danh_gia", "auron_thu_muc", "auron_dieu_khien")
 
     def kiem_file_ma_nguon(self):

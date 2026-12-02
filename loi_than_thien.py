@@ -19,9 +19,14 @@ MAU_LOI = [
      "Chưa có thư viện điều khiển Origin (originpro).",
      "Cài bằng:  python -m pip install originpro  (cần Windows + Origin 2021 trở lên, khuyến nghị 2022+). Với bản exe, build lại bằng build.bat. "
      "Nếu không có Origin, bỏ tick 'Vẽ bằng Origin' và chỉ dùng 'Xuất CSV & Ảnh Matplotlib'."),
+    (r"Chua cai pywin32|Khong ket noi duoc Origin qua COM|Origin tu choi lenh LabTalk|Khong luu duoc project Origin",
+     "Không điều khiển được Origin 2018 (chế độ COM + LabTalk).",
+     "Kiểm tra: (1) đã cài pywin32 (bản exe có sẵn; chạy từ mã nguồn thì: python -m pip install pywin32); (2) mở Origin 2018 trước, đợi thấy giao diện chính và đóng "
+     "hộp thoại kích hoạt/cập nhật; (3) app và Origin chạy cùng quyền (đừng để một bên 'Run as administrator'). Lệnh bị Origin từ chối được in kèm trong nhật ký: "
+     "gửi dòng đó cho người hỗ trợ để chỉnh lại. Tạm thời vẫn có thể bỏ tick 'Vẽ bằng Origin' và dùng 'Xuất CSV & ảnh Matplotlib'."),
     (r"com_error|pywintypes|Failed to (start|connect)|could not (start|connect)|RPC server|OriginExt",
      "Không kết nối/điều khiển được Origin.",
-     "Thường do: máy này chưa cài hoặc chưa kích hoạt Origin; Origin cũ hơn 2021 (originpro cần 2021 trở lên); Origin và app chạy khác quyền "
+     "Thường do: máy này chưa cài hoặc chưa kích hoạt Origin; Origin 2018/2019/2020 (app tự chuyển sang chế độ COM + LabTalk, cần pywin32; nếu vẫn lỗi hãy xem lệnh bị từ chối trong nhật ký); Origin và app chạy khác quyền "
      "(một bên 'Run as administrator'); Origin đang mở hộp thoại kích hoạt/cập nhật. Cách xử lý: mở Origin trước và đợi đến khi thấy giao diện chính, "
      "đóng mọi hộp thoại rồi chạy lại. Máy không có Origin thì bỏ tick 'Vẽ bằng Origin' và dùng 'Xuất CSV & ảnh Matplotlib' (vẫn có đủ CSV và hình)."),
     (r"UnicodeEncodeError|UnicodeDecodeError",

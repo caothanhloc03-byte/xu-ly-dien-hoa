@@ -94,7 +94,7 @@ Tab Hình → nhóm "Hình ghép chuẩn bài báo" → "Soạn hình & tên m�
 
 ## Phiên bản Origin được hỗ trợ
 App vẽ được với **Origin 2021 trở lên** (thư viện điều khiển originpro yêu cầu Origin 2021+); khuyến nghị 2022 trở lên. Khi vẽ, log in dòng "Origin phien ban noi bo ..." (2021 = 9.8, 2022 = 9.9, 2023 = 10.0, 2024 = 10.1, 2025 = 10.2) để bạn biết app đang điều khiển bản nào. Máy cài nhiều bản Origin thì mở bản bạn muốn dùng trước khi bấm CHẠY. Nếu một lệnh nào đó không được bản Origin cũ hỗ trợ (ví dụ đặt màu), app tự chuyển sang lệnh thay thế hoặc chỉ in cảnh báo rồi vẫn vẽ tiếp.
-Origin cũ hơn 2021 (2019, 2020...) không dùng được vì originpro không hỗ trợ; khi đó dùng "Xuất CSV & ảnh Matplotlib".
+Origin cũ hơn 2021 (2018, 2019, 2020...): từ v114 app tự chuyển sang chế độ **COM + LabTalk** (xem mục v114), không cần originpro.
 
 
 
@@ -681,3 +681,10 @@ Bấm **🤖 Hỏi AURON** (đầu cửa sổ app, hoặc tab Trợ giúp) để
 - Sau mỗi lần xuất, app **đọc ngược** file `_casa_fit.vms` bằng mô hình Casa và so với hình xem trước; kết quả ghi ở thanh trạng thái và cuối file `_casa_thanh_phan.txt` (KHỚP / CÓ LỆCH).
 - **Xuất sang Casa** giờ mở thẳng `_casa_fit.vms` (chỉ khối C1s đã fit, không phải chọn khối). File `_casa_goc.vms` (nguyên file gốc, fit nằm ở khối C1s) và `_casa.vms` (các đường Raw/Background/Envelope/thành phần/Residual đúng số của app, để Display > Overlay) vẫn được ghi.
 - Chưa kiểm chứng trên CasaXPS thật: phần kiểm tra dùng mô hình Casa của app.
+
+## v114 - Vẽ bằng Origin 2018
+- Thư viện `originpro` chỉ hỗ trợ Origin 2021 trở lên nên không điều khiển được Origin 2018. App có thêm `origin_2018.py`: nói chuyện với Origin qua **COM (`Origin.ApplicationSI`, cần pywin32 - bản exe đã có)** và gửi lệnh **LabTalk**. Toàn bộ code vẽ (CV, LSV, EIS, IT, ECSA, Tafel, Cdl, XPS, XRD, GCD...) dùng chung, không viết lại.
+- **Tự nhận biết:** khi bấm vẽ, app kết nối Origin, đọc phiên bản nội bộ (`@V`); nhỏ hơn 9.75 (trước Origin 2021) thì dùng chế độ này và in "Origin cu: dieu khien bang COM + LabTalk" ở nhật ký. Muốn ép: đặt biến môi trường `ECHEM_ORIGIN_CU=1` (ép dùng chế độ cũ) hoặc `=0` (chỉ dùng originpro).
+- **Chuẩn bị:** mở Origin 2018 trước, đợi thấy giao diện chính, đóng hộp thoại kích hoạt/cập nhật; app và Origin chạy cùng quyền.
+- Lệnh nào Origin từ chối sẽ được in ra kèm nội dung lệnh (chỉ ảnh hưởng phần trang trí như cỡ chữ/nhãn; hình vẫn được vẽ). Project lưu `.opju` (Origin 2018b+); nếu Origin không nhận thì lưu `.opj`.
+- **Lưu ý:** phần này được kiểm thử bằng Origin giả (kiểm tra chuỗi lệnh và luồng vẽ), CHƯA chạy trên Origin 2018 thật. Lần chạy đầu bạn gửi lại nhật ký (các dòng `canh bao`) để chỉnh cho khớp.
