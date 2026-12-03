@@ -20,17 +20,136 @@ LOI_LENH = []                     # các lệnh bị Origin từ chối
 
 
 # ====================== KẾT NỐI COM ======================
+KICH_BAN_PS = r"""
+$ErrorActionPreference = 'Stop'
+[Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false)
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+$inv = [System.Globalization.CultureInfo]::InvariantCulture
+function Tra($h) { [Console]::Out.WriteLine(($h | ConvertTo-Json -Compress)); [Console]::Out.Flush() }
+try { $o = New-Object -ComObject Origin.ApplicationSI; Tra @{ok=$true; v='ready'} }
+catch { Tra @{ok=$false; err=$_.Exception.Message}; exit 1 }
+while (($dong = [Console]::In.ReadLine()) -ne $null) {
+  try {
+    $r = $dong | ConvertFrom-Json
+    switch ($r.op) {
+      'exec' { $v = $o.Execute([string]$r.a); Tra @{ok=$true; v=[bool]$v} }
+      'str'  { try { $v = $o.LTStr([string]$r.a) } catch { $v = $o.GetLTStr([string]$r.a) }; Tra @{ok=$true; v=[string]$v} }
+      'var'  { try { $v = $o.LTVar([string]$r.a) } catch { $v = $o.GetLTVar([string]$r.a) }; Tra @{ok=$true; v=[double]$v} }
+      'vis'  { $o.Visible = [int]$r.a; Tra @{ok=$true; v=$true} }
+      'put'  {
+        $ds = [System.IO.File]::ReadAllLines([string]$r.f, [System.Text.Encoding]::UTF8)
+        $nr = $ds.Length; $nc = ($ds[0].Split(',')).Length
+        $arr = New-Object 'object[,]' $nr, $nc
+        for ($i = 0; $i -lt $nr; $i++) { $c = $ds[$i].Split(','); for ($j = 0; $j -lt $nc; $j++) { $arr[$i, $j] = [double]::Parse($c[$j], $inv) } }
+        $v = $o.PutWorksheet([string]$r.n, $arr, [int]$r.r, [int]$r.c)
+        Tra @{ok=$true; v=[bool]$v}
+      }
+      'exit' { try { $o.Exit() } catch {}; Tra @{ok=$true; v=$true}; exit 0 }
+      default { Tra @{ok=$false; err='lenh khong biet'} }
+    }
+  } catch { Tra @{ok=$false; err=$_.Exception.Message} }
+}
+"""
+
+
+class CauPowerShell:
+    """Thay cho pywin32: giữ một tiến trình PowerShell (có sẵn trong Windows) giữ đối tượng COM Origin.ApplicationSI,
+    trao đổi từng dòng JSON qua stdin/stdout. Cùng giao diện (Execute, GetLTStr, GetLTVar, PutWorksheet, Visible, Exit) như đối tượng COM."""
+
+    def __init__(self, lenh=None):
+        import base64
+        import subprocess
+        if lenh is None:
+            ma = base64.b64encode(KICH_BAN_PS.encode("utf-16-le")).decode("ascii")
+            lenh = ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", ma]
+        co = {"creationflags": 0x08000000} if os.name == "nt" else {}
+        self.p = subprocess.Popen(lenh, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                  text=True, encoding="utf-8", bufsize=1, **co)
+        dau = self._doc()
+        if not dau.get("ok"):
+            raise RuntimeError(dau.get("err", "PowerShell khong tao duoc Origin.ApplicationSI"))
+
+    def _doc(self):
+        import json
+        dong = self.p.stdout.readline()
+        if not dong:
+            loi = ""
+            try:
+                loi = self.p.stderr.read()[:500]
+            except Exception:                                    # noqa: BLE001
+                pass
+            raise RuntimeError("PowerShell cau noi Origin da dung. " + loi)
+        return json.loads(dong)
+
+    def _goi(self, **y):
+        import json
+        self.p.stdin.write(json.dumps(y, ensure_ascii=False) + "\n")
+        self.p.stdin.flush()
+        kq = self._doc()
+        if not kq.get("ok"):
+            raise RuntimeError(kq.get("err", "loi PowerShell"))
+        return kq.get("v")
+
+    def Execute(self, lenh):
+        return self._goi(op="exec", a=lenh)
+
+    def GetLTStr(self, ten):
+        return self._goi(op="str", a=ten)
+
+    def GetLTVar(self, ten):
+        return self._goi(op="var", a=ten)
+
+    def PutWorksheet(self, ten, bang, hang, cot):
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, encoding="utf-8", newline="") as fh:
+            for h in bang:
+                fh.write(",".join(repr(float(x)) for x in h) + "\n")
+            tam = fh.name
+        try:
+            return self._goi(op="put", n=ten, f=tam, r=int(hang), c=int(cot))
+        finally:
+            try:
+                os.remove(tam)
+            except OSError:
+                pass
+
+    @property
+    def Visible(self):
+        return 0
+
+    @Visible.setter
+    def Visible(self, v):
+        self._goi(op="vis", a=int(v))
+
+    def Exit(self):
+        try:
+            self._goi(op="exit")
+        except Exception:                                        # noqa: BLE001
+            pass
+        try:
+            self.p.terminate()
+        except Exception:                                        # noqa: BLE001
+            pass
+
+
 def _lay_app():
     global _app
     if _app is None:
+        loi_com = None
         try:
             import win32com.client as wc
-        except ImportError as e:
-            raise RuntimeError("Chua cai pywin32 (python -m pip install pywin32) - can de dieu khien Origin 2018 qua COM.") from e
-        try:
             _app = wc.Dispatch("Origin.ApplicationSI")
+        except ImportError:
+            loi_com = "chua co pywin32"
         except Exception as e:                                   # noqa: BLE001
             raise RuntimeError(f"Khong ket noi duoc Origin qua COM ({e}). Hay cai/kich hoat Origin 2018 va chay app cung quyen voi Origin.") from e
+        if _app is None:                                         # khong co pywin32 (vd ban exe): dung cau PowerShell co san cua Windows
+            if os.name != "nt":
+                raise RuntimeError("Chua cai pywin32 - can de dieu khien Origin 2018 qua COM (chi chay tren Windows).")
+            try:
+                _app = CauPowerShell()
+            except Exception as e:                               # noqa: BLE001
+                raise RuntimeError(f"Khong ket noi duoc Origin qua COM ({loi_com}; PowerShell: {e}). Hay cai/kich hoat Origin 2018 va chay app cung quyen voi Origin.") from e
         try:
             _app.Visible = 0
         except Exception:                                        # noqa: BLE001

@@ -139,3 +139,19 @@ class TestOrigin2018(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCauPowerShell(unittest.TestCase):
+    def test_giao_thuc_dong_json(self):
+        import subprocess
+        app = o.CauPowerShell([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "fake_ps.py")])
+        self.assertTrue(app.Execute('win -t plot line;'))
+        self.assertEqual(app.GetLTStr("%H"), "Book1")
+        self.assertEqual(app.GetLTVar("@V"), 9.5)
+        self.assertEqual(app.PutWorksheet("[Book1]1", ((1.0, 2.0), (3.0, float("nan"))), 0, 0), 2)
+        app.Visible = 1
+        app.Exit()
+
+    def test_kich_ban_ps_co_cac_lenh(self):
+        for k in ("Origin.ApplicationSI", "'exec'", "'put'", "'str'", "'var'", "PutWorksheet", "UTF8Encoding"):
+            self.assertIn(k, o.KICH_BAN_PS)

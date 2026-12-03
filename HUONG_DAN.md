@@ -688,3 +688,7 @@ Bấm **🤖 Hỏi AURON** (đầu cửa sổ app, hoặc tab Trợ giúp) để
 - **Chuẩn bị:** mở Origin 2018 trước, đợi thấy giao diện chính, đóng hộp thoại kích hoạt/cập nhật; app và Origin chạy cùng quyền.
 - Lệnh nào Origin từ chối sẽ được in ra kèm nội dung lệnh (chỉ ảnh hưởng phần trang trí như cỡ chữ/nhãn; hình vẫn được vẽ). Project lưu `.opju` (Origin 2018b+); nếu Origin không nhận thì lưu `.opj`.
 - **Lưu ý:** phần này được kiểm thử bằng Origin giả (kiểm tra chuỗi lệnh và luồng vẽ), CHƯA chạy trên Origin 2018 thật. Lần chạy đầu bạn gửi lại nhật ký (các dòng `canh bao`) để chỉnh cho khớp.
+
+## v115 - Origin 2018 không cần pywin32
+- Bản exe không có pywin32 gây lỗi "No module named 'win32com'". Từ v115, nếu thiếu pywin32 app tự dùng **PowerShell** (có sẵn trong Windows) để giữ kết nối COM tới `Origin.ApplicationSI`, nên không cần build lại exe. `build.bat` cũng đã thêm `pywin32` cho lần build sau.
+- Chưa chạy trên Windows/Origin thật: nếu vẫn lỗi, gửi lại nhật ký (dòng cuối của lỗi nêu rõ phần PowerShell).

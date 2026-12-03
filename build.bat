@@ -2,7 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo === Cai thu vien ===
-python -m pip install --upgrade pyinstaller originpro numpy pandas matplotlib openpyxl tkinterdnd2 pywebview || goto loi
+python -m pip install --upgrade pyinstaller pywin32 originpro numpy pandas matplotlib openpyxl tkinterdnd2 pywebview || goto loi
 echo === Dong goi (chi chua Python + thu vien, ma nguon de ben ngoai) ===
 python -m PyInstaller --noconfirm --clean --onedir --name DienHoaOrigin --icon logo.ico ^
   --collect-all originpro --collect-all OriginExt --collect-all tkinterdnd2 --collect-all webview ^
