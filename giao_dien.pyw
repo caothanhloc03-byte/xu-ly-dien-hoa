@@ -225,17 +225,17 @@ class CongCuQsTof:
             "(E đã quy đổi RHE, I là dòng ĐÃ QUY ĐỔI mA/cm² theo hệ số nhân/chia ở tab Dữ liệu; Q và N cũng tính trên cm²). Mỗi file Qs-LSV có thể là một bước hoặc nhiều bước bậc thang. "
             "Gom file Qs-LSV vào một thư mục: app tự ghép với mẫu CV theo tên (tên thư mục con hoặc tên file chứa nhãn mẫu), "
             "hoặc gán thủ công cho từng mẫu.")).grid(row=0, column=0, sticky="w", padx=10, pady=(8, 4))
-        f1 = ttk.LabelFrame(w, text="Mẫu (mỗi mẫu = 1 file CV + dữ liệu Qs-LSV của nó)")
+        f1 = ttk.LabelFrame(w, text="Mẫu (mỗi mẫu = 1 file CV + dữ liệu Qs-LSV của nó) - Ctrl/Shift+bấm để chọn nhiều mẫu vẽ chung 1 hình; không chọn dòng nào = vẽ tất cả")
         f1.grid(row=1, column=0, sticky="ew", padx=10, pady=4)
         f1.columnconfigure(0, weight=1)
-        self.tv = ttk.Treeview(f1, columns=("nhan", "cv", "qs"), show="headings", height=5, selectmode="browse")
+        self.tv = ttk.Treeview(f1, columns=("nhan", "cv", "qs"), show="headings", height=5, selectmode="extended")
         for c, t, r in (("nhan", "Nhãn", 140), ("cv", "File CV", 380), ("qs", "Qs-LSV (trống = tự ghép theo tên trong thư mục chung)", 420)):
             self.tv.heading(c, text=t)
             self.tv.column(c, width=r, anchor="w")
         self.tv.grid(row=0, column=0, sticky="ew", padx=6, pady=4)
         nut = ttk.Frame(f1)
         nut.grid(row=1, column=0, sticky="w", padx=6, pady=(0, 4))
-        for ten, lenh in (("Thêm CV...", self.them_cv), ("Xóa mẫu", self.xoa), ("Đổi nhãn", self.doi_nhan),
+        for ten, lenh in (("Thêm CV...", self.them_cv), ("Chọn tất cả", self.chon_tat_ca), ("Xóa mẫu", self.xoa), ("Đổi nhãn", self.doi_nhan),
                           ("Gán thư mục Qs-LSV cho mẫu chọn...", self.gan_thu_muc), ("Gán file Qs-LSV...", self.gan_file),
                           ("Xóa gán (tự ghép)", self.xoa_gan)):
             ttk.Button(nut, text=ten, command=lenh).pack(side="left", padx=(0, 4))
@@ -299,6 +299,18 @@ class CongCuQsTof:
         if chon is not None and 0 <= chon < len(self.mau):
             self.tv.selection_set(str(chon))
 
+    def chon_tat_ca(self):
+        self.tv.selection_set(self.tv.get_children())
+
+    def chon_ks(self):
+        """Chỉ số các mẫu đang chọn (theo thứ tự trong bảng)."""
+        return sorted(int(i) for i in self.tv.selection())
+
+    def mau_dang_ve(self):
+        """Các mẫu sẽ tính/vẽ chung 1 hình: những dòng đã chọn; không chọn dòng nào thì tất cả."""
+        ks = self.chon_ks()
+        return [self.mau[k] for k in ks] if ks else list(self.mau)
+
     def chon_k(self):
         s = self.tv.selection()
         if not s:
@@ -317,10 +329,13 @@ class CongCuQsTof:
         self.ve()
 
     def xoa(self):
-        k = self.chon_k()
-        if k is not None:
+        ks = self.chon_ks()
+        if not ks:
+            self.chon_k()
+            return
+        for k in reversed(ks):
             del self.mau[k]
-            self.ve(min(k, len(self.mau) - 1))
+        self.ve(min(ks[0], len(self.mau) - 1))
 
     def doi_nhan(self):
         k = self.chon_k()
@@ -337,7 +352,8 @@ class CongCuQsTof:
             return
         p = filedialog.askdirectory(title="Thư mục Qs-LSV của mẫu này", parent=self.w)
         if p:
-            self.mau[k]["qs"] = os.path.normpath(p)
+            for kk in self.chon_ks() or [k]:
+                self.mau[kk]["qs"] = os.path.normpath(p)
             self.ve(k)
 
     def gan_file(self):
@@ -352,7 +368,8 @@ class CongCuQsTof:
     def xoa_gan(self):
         k = self.chon_k()
         if k is not None:
-            self.mau[k]["qs"] = ""
+            for kk in self.chon_ks() or [k]:
+                self.mau[kk]["qs"] = ""
             self.ve(k)
 
     def chon_chung(self):
@@ -374,21 +391,22 @@ class CongCuQsTof:
 
     def lenh(self, chi_qs=False):
         a = self.app
-        if not self.mau:
+        mau = self.mau_chay = self.mau_dang_ve()
+        if not mau:
             raise ValueError("Chưa có mẫu CV nào (bấm 'Thêm CV...').")
-        mat = [m["path"] for m in self.mau if not os.path.isfile(m["path"])]
+        mat = [m["path"] for m in mau if not os.path.isfile(m["path"])]
         if mat:
             raise ValueError("Không tìm thấy file CV (đã bị đổi tên, di chuyển hoặc ổ đĩa/USB chưa cắm):\n" + "\n".join(mat) +
                              "\n\nHãy bấm 'Xóa mẫu' rồi 'Thêm CV...' để chọn lại file.")
-        mat = [m["qs"] for m in self.mau if m["qs"] and any(not os.path.exists(x) for x in m["qs"].split("|"))]
+        mat = [m["qs"] for m in mau if m["qs"] and any(not os.path.exists(x) for x in m["qs"].split("|"))]
         if mat:
             raise ValueError("Không tìm thấy dữ liệu Qs-LSV đã gán:\n" + "\n".join(mat))
-        if not a.qs_thu_muc.get().strip() and not any(m["qs"] for m in self.mau):
+        if not a.qs_thu_muc.get().strip() and not any(m["qs"] for m in mau):
             raise ValueError("Hãy chọn 'Thư mục Qs-LSV chung' hoặc gán Qs-LSV cho từng mẫu.")
         if a.qs_thu_muc.get().strip() and not os.path.isdir(a.qs_thu_muc.get().strip()):
             raise ValueError("Không tìm thấy thư mục Qs-LSV chung.")
         ph, eref = a.so(a.ph, "pH"), a.so(a.eref, "Eref")
-        c = a.lenh_con("xu_ly_dien_hoa.py", "--worker-csv") + [m["path"] for m in self.mau]
+        c = a.lenh_con("xu_ly_dien_hoa.py", "--worker-csv") + [m["path"] for m in mau]
         c += ["--loai", "CV", "--ph", str(ph), "--eref", str(eref), "--nernst", str(a.so(a.nernst, "hệ số Nernst", duong=True)), "--nhan-i", str(a.so(a.nhan_i, "hệ số nhân I", duong=True)),
               "--chia-i", str(a.so(a.chia_i, "hệ số chia I", duong=True))]
         if a.chu_ky.get().strip():
@@ -398,7 +416,7 @@ class CongCuQsTof:
             c += ["--r-s", str(r_s), "--ir-phan-tram", str(a.so(a.ir_pct, "% bù iR", duong=True))]
         if a.khong_rhe.get():
             c.append("--khong-rhe")
-        for m in self.mau:
+        for m in mau:
             c += ["--nhan", m["nhan"], "--mau-file", m["mau"], "--qs-lsv", m["qs"]]
         c += ["--qs-tof", "--tof-n", str(a.so(a.tof_n, "n (e⁻)", duong=True)),
               "--tof-dien-tich", "tong" if a.tof_dien_tich.get().startswith("Tổng") else "kin",
@@ -413,8 +431,8 @@ class CongCuQsTof:
                 raise ValueError
         except ValueError:
             raise ValueError("Tốc độ quét (mV/s) phải là số dương; nhiều mẫu thì cách nhau bằng dấu chấm phẩy.")
-        if ds_v and len(ds_v) not in (1, len(self.mau)):
-            raise ValueError(f"Tốc độ quét: nhập 1 số chung hoặc đúng {len(self.mau)} số (bằng số mẫu), bạn nhập {len(ds_v)}.")
+        if ds_v and len(ds_v) not in (1, len(mau)):
+            raise ValueError(f"Tốc độ quét: nhập 1 số chung hoặc đúng {len(mau)} số (bằng số mẫu), bạn nhập {len(ds_v)}.")
         if ds_v:
             c += ["--tof-v", ";".join(ds_v)]
         if a.tof_e_min.get().strip() or a.tof_e_max.get().strip():
@@ -455,9 +473,11 @@ class CongCuQsTof:
         self.sau = sau
         self.chi_qs = chi_qs
         self.dang = True
+        self.ghi_n_mau = f"Vẽ {len(self.mau_chay)}/{len(self.mau)} mẫu: " + ", ".join(m["nhan"] for m in self.mau_chay) + "\n"
         self.nut.config(state="disabled", text="Đang tính...")
         self.log.config(state="normal")
         self.log.delete("1.0", "end")
+        self.log.insert("end", self.ghi_n_mau)
         self.log.config(state="disabled")
         threading.Thread(target=self.nen, args=(lenhs,), daemon=True).start()
 
@@ -529,12 +549,13 @@ class CongCuQsTof:
             messagebox.showinfo("Tafel", "Chưa có mẫu nào (bấm 'Thêm CV...' và gán dữ liệu Qs-LSV).", parent=self.w)
             return
         thu_muc = os.path.abspath(self.ra.get())
+        ds_mau = self.mau_dang_ve()
 
         def mo():
             w = getattr(self, "w_tafel", None)
             try:
                 if w is not None and w.w.winfo_exists():
-                    w.mau = [{"nhan": m["nhan"], "mau": m["mau"]} for m in self.mau]
+                    w.mau = [{"nhan": m["nhan"], "mau": m["mau"]} for m in ds_mau]
                     w.thu_muc = thu_muc
                     w.nap()
                     w.w.lift()
@@ -543,11 +564,11 @@ class CongCuQsTof:
                 pass
             import tafel_qs_gui
             self.w_tafel = tafel_qs_gui.CuaSoTafelQs(
-                self.w, [{"nhan": m["nhan"], "mau": m["mau"]} for m in self.mau], thu_muc,
+                self.w, [{"nhan": m["nhan"], "mau": m["mau"]} for m in ds_mau], thu_muc,
                 hanh_dong={"origin": self.tafel_origin, "mo": self.app.mo_duong_dan,
                            "luu": lambda p: setattr(self.app, "tafel_qs_json", p)},
                 tai_lai=self.doc_qs)
-        if all(os.path.isfile(os.path.join(thu_muc, "QsLSV_" + "".join(c if c.isalnum() or c in "-_" else "_" for c in m["nhan"]) + ".csv")) for m in self.mau):
+        if all(os.path.isfile(os.path.join(thu_muc, "QsLSV_" + "".join(c if c.isalnum() or c in "-_" else "_" for c in m["nhan"]) + ".csv")) for m in ds_mau):
             mo()
         else:
             self.doc_qs(mo)

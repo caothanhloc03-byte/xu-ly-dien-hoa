@@ -692,3 +692,9 @@ Bấm **🤖 Hỏi AURON** (đầu cửa sổ app, hoặc tab Trợ giúp) để
 ## v115 - Origin 2018 không cần pywin32
 - Bản exe không có pywin32 gây lỗi "No module named 'win32com'". Từ v115, nếu thiếu pywin32 app tự dùng **PowerShell** (có sẵn trong Windows) để giữ kết nối COM tới `Origin.ApplicationSI`, nên không cần build lại exe. `build.bat` cũng đã thêm `pywin32` cho lần build sau.
 - Chưa chạy trên Windows/Origin thật: nếu vẫn lỗi, gửi lại nhật ký (dòng cuối của lỗi nêu rõ phần PowerShell).
+
+## v116 - Qs-LSV & TOF: chọn nhiều mẫu vẽ chung
+- Bảng mẫu cho chọn nhiều dòng (Ctrl/Shift+bấm hoặc nút **Chọn tất cả**). Bấm *Tính Qs-LSV & vẽ TOF* chỉ tính và vẽ các mẫu đã chọn trên cùng một hình (Qs_CV, Qs_TOF, Qs_LSV_J-E, Matplotlib). **Không chọn dòng nào = vẽ tất cả** như trước.
+- Nhật ký in dòng "Vẽ N/M mẫu: ...". *Tafel từ Qs-LSV* cũng dùng đúng các mẫu đã chọn.
+- *Gán thư mục Qs-LSV*, *Xóa gán*, *Xóa mẫu* áp dụng cho mọi mẫu đang chọn; *Đổi nhãn* và *Gán file* áp dụng cho mẫu chọn đầu tiên.
+- Mỗi mẫu giữ màu riêng của nó; tốc độ quét nhiều giá trị (cách nhau dấu ;) phải bằng số mẫu đang vẽ.
